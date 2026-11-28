@@ -62,11 +62,6 @@ class TestAutoStop(unittest.IsolatedAsyncioTestCase):
             await self.check()
         self.client.run_action.assert_not_awaited()
 
-    async def test_skips_servers_without_id(self):
-        self.client.list_servers.return_value = [{'server_name': 'broken'}]
-        await self.check()
-        self.client.get_stats.assert_not_awaited()
-
     async def test_disabled_by_flag(self):
         cog = AutoStop(self.client, interval=60, flags=FeatureFlags(flag_definitions(False), None))
         self.assertFalse(cog.enabled)

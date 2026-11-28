@@ -1,34 +1,24 @@
-"""
-Feature flags that can be switched at runtime (in the web dashboard) and are saved to a JSON file.
-"""
+"""Feature flags that can be switched at runtime (in the web dashboard) and are saved to a JSON file."""
 
 from __future__ import annotations
 
-import json
-import logging
-import os
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, List, Optional
 
 from discord.ext import commands
 
-logger = logging.getLogger(__name__)
+from core.flag_store import FlagError, FlagSaveError, load_overrides, save_overrides
 
-
-class FlagError(Exception):
-    """Raised when a flag is unknown, gets an invalid value or can't be saved."""
-
-
-class FlagSaveError(FlagError):
-    """Raised when the flags can't be written to the flag file."""
+__all__ = ['COMMAND_FLAGS', 'FeatureDisabled', 'FeatureFlags', 'FlagDefinition', 'FlagError', 'FlagSaveError',
+           'flag_definitions']
 
 
 class FeatureDisabled(commands.CheckFailure):
     """Raised when a command is switched off by its feature flag."""
 
     def __init__(self, command: str):
+        """Create the error for the disabled ``command``."""
         super().__init__(f'The `{command}` command is currently disabled.')
         self.command = command
 
@@ -56,53 +46,13 @@ def flag_definitions(auto_stop_default: bool = False) -> List[FlagDefinition]:
 
 
 class FeatureFlags:
-    """
-    Current values of the feature flags.
-
-    Values that differ from the defaults are kept in ``path``. A missing or broken file
-    is logged and the defaults are used, so a bad file never stops the bot.
-    """
+    """Current values of the feature flags. Values that differ from the defaults are saved in ``path``."""
 
     def __init__(self, definitions: List[FlagDefinition], path: Optional[str] = None):
+        """Load the saved values. A missing or broken file is logged, so a bad file never stops the bot."""
         self._definitions = {definition.name: definition for definition in definitions}
         self._path = Path(path) if path else None
-        self._overrides: Dict[str, bool] = {}
-        self._load()
-
-    def _load(self) -> None:
-        if self._path is None or not self._path.exists():
-            return
-        try:
-            data = json.loads(self._path.read_text(encoding='utf-8'))
-        except (OSError, ValueError) as exc:
-            logger.error('Cannot read the feature flags from %s, using the defaults: %s', self._path, exc)
-            return
-        if not isinstance(data, dict):
-            logger.error('Feature flag file %s does not contain an object, using the defaults', self._path)
-            return
-        for name, value in data.items():
-            if name not in self._definitions or not isinstance(value, bool):
-                logger.warning('Ignoring invalid feature flag %r=%r in %s', name, value, self._path)
-                continue
-            self._overrides[name] = value
-        logger.info('Loaded %d feature flag(s) from %s', len(self._overrides), self._path)
-
-    def _save(self, overrides: Mapping[str, bool]) -> None:
-        if self._path is None:
-            return
-        # Write to a temporary file and rename it, so a crash never leaves a half-written file.
-        try:
-            self._path.parent.mkdir(parents=True, exist_ok=True)
-            fd, tmp_name = tempfile.mkstemp(dir=self._path.parent, prefix='.flags-', suffix='.json')
-            try:
-                with os.fdopen(fd, 'w', encoding='utf-8') as file:
-                    json.dump(dict(sorted(overrides.items())), file, indent=2)
-                os.replace(tmp_name, self._path)
-            except BaseException:
-                os.unlink(tmp_name)
-                raise
-        except OSError as exc:
-            raise FlagSaveError(f'Cannot save the feature flags to {self._path}: {exc}') from exc
+        self._overrides: Dict[str, bool] = load_overrides(self._path, self._definitions)
 
     def is_enabled(self, name: str) -> bool:
         """Return the current value of a flag. Unknown flags are enabled."""
@@ -112,13 +62,7 @@ class FeatureFlags:
         return self._overrides.get(name, definition.default)
 
     def set(self, name: str, value: Any) -> None:
-        """
-        Change a flag and save it.
-
-        Raises:
-            FlagError: If the flag is unknown, the value is not a boolean or saving failed.
-                The flag keeps its old value in that case.
-        """
+        """Change a flag and save it, or raise FlagError (and keep the old value) if that is not possible."""
         definition = self._definitions.get(name)
         if definition is None:
             raise FlagError(f'Unknown feature flag {name!r}')
@@ -128,7 +72,7 @@ class FeatureFlags:
         overrides = {**self._overrides, name: value}
         if value == definition.default:
             del overrides[name]
-        self._save(overrides)
+        save_overrides(self._path, overrides)
         self._overrides = overrides
 
     def as_list(self) -> List[Dict[str, Any]]:

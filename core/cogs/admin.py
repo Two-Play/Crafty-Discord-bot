@@ -1,6 +1,4 @@
-"""
-Owner-only commands to manage slash commands and the Crafty login.
-"""
+"""Owner-only commands to manage slash commands and the Crafty login."""
 
 from __future__ import annotations
 
@@ -19,6 +17,7 @@ class AdminCommands(commands.Cog, name='Admin'):
     """Commands only the bot owner can use."""
 
     def __init__(self, bot: CraftyBot):
+        """Create the commands for the given bot."""
         self.bot = bot
 
     @commands.hybrid_command(name='sync', description='Sync slash commands')

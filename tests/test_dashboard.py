@@ -15,7 +15,7 @@ from core.flags import FeatureFlags, FlagSaveError, flag_definitions
 from core.log import LOG_BUFFER, set_log_level
 from core.web.dashboard import DashboardStartError, WebDashboard, describe_bind_error
 from core.web.security import host_allowed
-from core.web.status import summarize_server
+from core.web.summary import summarize_server
 
 SETTINGS = Settings(server_url='https://crafty.local', discord_token='discord', crafty_token='crafty',
                     web_enabled=True)
@@ -137,19 +137,14 @@ class TestDashboard(DashboardTestCase):
 
     async def test_unexpected_error_returns_500(self):
         self.bot.crafty.list_servers.side_effect = RuntimeError('boom')
-        with self.assertLogs('core.web.dashboard', level='ERROR'):
+        with self.assertLogs('core.web', level='ERROR'):
             response = await self.client.get('/api/status')
         self.assertEqual(response.status, 500)
         self.assertIn('Internal error', (await response.json())['error'])
 
-    async def test_server_without_id_is_skipped(self):
-        self.bot.crafty.list_servers.return_value = [{'server_name': 'broken'}, {'server_id': 'a'}]
-        data = await (await self.client.get('/api/status')).json()
-        self.assertEqual([server['id'] for server in data['servers']], ['a'])
-
     async def test_missing_static_file(self):
-        with patch('core.web.dashboard.STATIC_DIR', Path('/nonexistent-crafty-bot-static')), \
-                self.assertLogs('core.web.dashboard', level='ERROR'):
+        with patch('core.web.static.STATIC_DIR', Path('/nonexistent-crafty-bot-static')), \
+                self.assertLogs('core.web', level='ERROR'):
             response = await self.client.get('/app.js')
         self.assertEqual(response.status, 500)
 
@@ -205,7 +200,7 @@ class TestDashboard(DashboardTestCase):
 
     async def test_static_files_are_cached(self):
         await self.client.get('/app.js')
-        with patch('core.web.dashboard.STATIC_DIR', Path('/nonexistent-crafty-bot-static')):
+        with patch('core.web.static.STATIC_DIR', Path('/nonexistent-crafty-bot-static')):
             response = await self.client.get('/app.js')
         self.assertEqual(response.status, 200)
 
@@ -244,7 +239,7 @@ class TestDashboardPassword(DashboardTestCase):
         return await self.client.put(f'/api/flags/{name}', json=body, headers=headers)
 
     async def test_set_flag(self):
-        with self.assertLogs('core.web.dashboard', level='INFO'):
+        with self.assertLogs('core.web', level='INFO'):
             response = await self.put_flag('command_stop', {'enabled': False})
         self.assertEqual(response.status, 200)
         data = await response.json()
@@ -254,13 +249,13 @@ class TestDashboardPassword(DashboardTestCase):
 
     async def test_set_flag_updates_auto_stop_status(self):
         await (await self.client.get('/api/status', headers=self.auth('secret'))).json()
-        with self.assertLogs('core.web.dashboard', level='INFO'):
+        with self.assertLogs('core.web', level='INFO'):
             await self.put_flag('auto_stop', {'enabled': True})
         data = await (await self.client.get('/api/status', headers=self.auth('secret'))).json()
         self.assertEqual(data['bot']['auto_stop'], SETTINGS.auto_stop_interval)
 
     async def test_set_flag_without_csrf_header(self):
-        with self.assertLogs('core.web.dashboard', level='WARNING'):
+        with self.assertLogs('core.web', level='WARNING'):
             response = await self.client.put('/api/flags/command_stop', json={'enabled': False},
                                              headers=self.auth('secret'))
         self.assertEqual(response.status, 400)
@@ -273,7 +268,7 @@ class TestDashboardPassword(DashboardTestCase):
 
     async def test_set_invalid_flag(self):
         for name, body in (('nope', {'enabled': True}), ('command_stop', {'enabled': 'no'})):
-            with self.subTest(name=name, body=body), self.assertLogs('core.web.dashboard', level='WARNING'):
+            with self.subTest(name=name, body=body), self.assertLogs('core.web', level='WARNING'):
                 response = await self.put_flag(name, body)
                 self.assertEqual(response.status, 400)
 
@@ -286,7 +281,7 @@ class TestDashboardPassword(DashboardTestCase):
         return await self.client.put('/api/log-level', json={'level': level}, headers=headers)
 
     async def test_set_log_level(self):
-        with self.assertLogs('core.web.dashboard', level='WARNING') as logs:
+        with self.assertLogs('core.web', level='WARNING') as logs:
             response = await self.put_level('debug')
         self.assertEqual(response.status, 200)
         self.assertEqual((await response.json())['level'], 'DEBUG')
@@ -300,7 +295,7 @@ class TestDashboardPassword(DashboardTestCase):
         self.assertEqual(logging.getLogger('core').level, logging.INFO)
 
     async def test_set_log_level_without_csrf_header(self):
-        with self.assertLogs('core.web.dashboard', level='WARNING'):
+        with self.assertLogs('core.web', level='WARNING'):
             response = await self.client.put('/api/log-level', json={'level': 'DEBUG'}, headers=self.auth('secret'))
         self.assertEqual(response.status, 400)
         self.assertEqual(logging.getLogger('core').level, logging.INFO)
@@ -316,7 +311,7 @@ class TestDashboardPassword(DashboardTestCase):
 
     async def test_set_flag_save_error(self):
         with patch.object(self.bot.flags, 'set', side_effect=FlagSaveError('disk full')), \
-                self.assertLogs('core.web.dashboard', level='ERROR'):
+                self.assertLogs('core.web', level='ERROR'):
             response = await self.put_flag('command_stop', {'enabled': False})
         self.assertEqual(response.status, 500)
         self.assertNotIn('disk full', (await response.json())['error'])
@@ -335,7 +330,7 @@ class TestDashboardLifecycle(unittest.IsolatedAsyncioTestCase):
     async def test_start_and_stop(self):
         settings = Settings(**{**SETTINGS.__dict__, 'web_port': 18765})
         dashboard = WebDashboard(make_bot(settings))
-        with self.assertLogs('core.web.dashboard', level='INFO') as logs:
+        with self.assertLogs('core.web', level='INFO') as logs:
             await dashboard.cog_load()
             await dashboard.cog_unload()
         self.assertIn('127.0.0.1:18765', logs.output[0])

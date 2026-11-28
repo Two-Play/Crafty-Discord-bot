@@ -48,7 +48,7 @@ class TestFeatureFlags(unittest.TestCase):
 
     def test_save_error_keeps_the_old_value(self):
         flags = self.make()
-        with patch('core.flags.os.replace', side_effect=PermissionError('read-only')), \
+        with patch('core.flag_store.os.replace', side_effect=PermissionError('read-only')), \
                 self.assertRaises(FlagSaveError):
             flags.set('command_stop', False)
         self.assertTrue(flags.is_enabled('command_stop'))
@@ -57,14 +57,14 @@ class TestFeatureFlags(unittest.TestCase):
     def test_broken_file_uses_defaults(self):
         self.path.parent.mkdir(parents=True)
         self.path.write_text('{not json')
-        with self.assertLogs('core.flags', level='ERROR'):
+        with self.assertLogs('core.flag_store', level='ERROR'):
             flags = self.make()
         self.assertTrue(flags.is_enabled('command_stop'))
 
     def test_invalid_entries_are_ignored(self):
         self.path.parent.mkdir(parents=True)
         self.path.write_text(json.dumps({'command_stop': False, 'nope': True, 'command_start': 'no'}))
-        with self.assertLogs('core.flags', level='WARNING'):
+        with self.assertLogs('core.flag_store', level='WARNING'):
             flags = self.make()
         self.assertFalse(flags.is_enabled('command_stop'))
         self.assertTrue(flags.is_enabled('command_start'))
