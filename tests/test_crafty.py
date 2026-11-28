@@ -80,6 +80,11 @@ class TestCraftyClient(unittest.IsolatedAsyncioTestCase):
         self.session.request.assert_called_once_with('GET', 'https://crafty.local/api/v2/servers', json=None,
                                                      timeout=3, verify=False)
 
+    async def test_list_servers_leaves_out_servers_without_id(self):
+        self.session.request.return_value = make_response(
+            body={'status': 'ok', 'data': [{'server_name': 'broken'}, 'junk', {'server_id': 'a'}]})
+        self.assertEqual(await self.client.list_servers(), [{'server_id': 'a'}])
+
     async def test_get_stats(self):
         self.session.request.return_value = make_response(body={'status': 'ok', 'data': {'running': True}})
         self.assertEqual(await self.client.get_stats(SERVER_ID), {'running': True})

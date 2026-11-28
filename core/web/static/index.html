@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Crafty Bot</title>
   <link rel="stylesheet" href="app.css">
-  <script src="app.js" defer></script>
+  <script type="module" src="app.js"></script>
 </head>
 <body>
   <header class="top">
@@ -40,10 +40,10 @@
     <h2>Logs</h2>
     <div class="log-controls">
       <label>Log level
-        <select id="log-level" disabled></select>
+        <select class="control" id="log-level" disabled></select>
       </label>
       <label>Show
-        <select id="log-filter">
+        <select class="control" id="log-filter">
           <option value="DEBUG">All</option>
           <option value="INFO">Info and above</option>
           <option value="WARNING">Warnings and errors</option>
@@ -51,7 +51,7 @@
         </select>
       </label>
       <label class="log-search">Search
-        <input type="search" id="log-search" placeholder="Text or logger">
+        <input type="search" class="control" id="log-search" placeholder="Text or logger">
       </label>
     </div>
     <p class="muted hint" id="log-level-hint">Loading…</p>
@@ -83,7 +83,7 @@
         <div><dt>CPU</dt><dd class="cpu"></dd></div>
         <div><dt>RAM</dt><dd class="memory"></dd></div>
         <div><dt>Address</dt><dd class="address"></dd></div>
-        <div><dt>ID</dt><dd class="id"></dd></div>
+        <div><dt>ID</dt><dd class="server-id"></dd></div>
       </dl>
       <p class="player-names muted"></p>
     </article>
