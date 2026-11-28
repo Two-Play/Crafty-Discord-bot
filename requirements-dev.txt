@@ -2,3 +2,4 @@
 coverage~=7.6
 flake8~=7.1
 pylint~=3.3
+lizard~=1.26

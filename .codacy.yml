@@ -1,0 +1,6 @@
+---
+# The tests are not analyzed: the complexity of a test file only reflects how many test cases it
+# has (every file with more than 20 tests counts as complex), and the fake passwords and addresses
+# in the tests are reported as hardcoded secrets. Coverage is uploaded separately by the CI.
+exclude_paths:
+  - 'tests/**'
