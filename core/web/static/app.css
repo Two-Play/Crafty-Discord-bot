@@ -187,7 +187,7 @@ dd {
   overflow-wrap: anywhere;
 }
 
-dd.id {
+.server-id {
   font-family: ui-monospace, monospace;
   font-size: .8rem;
 }
@@ -314,7 +314,7 @@ code {
   flex: 1 1 200px;
 }
 
-select, input[type="search"] {
+.control {
   font: inherit;
   font-size: .95rem;
   padding: 6px 10px;
@@ -324,7 +324,7 @@ select, input[type="search"] {
   color: var(--text);
 }
 
-select:disabled {
+.control:disabled {
   opacity: .6;
 }
 

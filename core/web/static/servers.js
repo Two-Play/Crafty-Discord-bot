@@ -32,7 +32,7 @@ export function renderServer(server) {
   text('.cpu', orDash(server.cpu, (cpu) => `${cpu}%`));
   text('.memory', orDash(server.memory, (memory) => `${memory} (${server.memory_percent}%)`));
   text('.address', server.address || DASH);
-  text('.id', server.id);
+  text('.server-id', server.id);
   text('.player-names', server.error || server.player_names.join(', '));
   return node;
 }
