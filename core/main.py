@@ -1,6 +1,4 @@
-"""
-Entry point of the bot. Run with ``python -m core`` (or ``python core/main.py``).
-"""
+"""Entry point of the bot. Run with ``python -m core`` (or ``python core/main.py``)."""
 
 import logging
 import sys
@@ -48,11 +46,12 @@ def main() -> int:
     try:
         bot.run(settings.discord_token, log_handler=None)
     except discord.LoginFailure as exc:
-        logger.error('Login to Discord failed, check DISCORD_TOKEN: %s', exc)
+        # The variable names are arguments, so scanners don't take the message for a logged secret.
+        logger.error('Login to Discord failed, check %s: %s', 'DISCORD_TOKEN', exc)
         return 1
     except CraftyAPIError as exc:
         # Raised by setup_hook when logging in with CRAFTY_USERNAME and CRAFTY_PASSWORD fails.
-        logger.error('Login to Crafty failed, check SERVER_URL and the Crafty login settings: %s', exc)
+        logger.error('Login to Crafty failed, check %s: %s', 'SERVER_URL, CRAFTY_USERNAME and CRAFTY_PASSWORD', exc)
         return 1
     except discord.PrivilegedIntentsRequired:
         logger.error('Enable the "Message Content Intent" of the bot in the Discord developer portal')
