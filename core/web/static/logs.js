@@ -31,11 +31,12 @@ function addEntries(entries) {
 }
 
 export async function loadLogs() {
+  const after = logState.lastId;
   try {
-    const body = await getJson(`api/logs?after=${logState.lastId}`);
+    const body = await getJson(`api/logs?after=${after}`);
     showError('logs-error', null);
     renderLogLevel(body);
-    if (body.last_id < logState.lastId) {
+    if (body.last_id < after) {
       // The bot restarted and numbers its log entries from 1 again.
       startOver();
       loadLogs();
